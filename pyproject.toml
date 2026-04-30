@@ -1,0 +1,25 @@
+[project]
+name = "anticopyrightmlservice"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "fastapi>=0.136.1",
+    "numpy>=2.4.4",
+    "pybind11>=3.0.4",
+    "pydantic>=2.13.3",
+    "pytest>=9.0.3",
+    "setuptools>=82.0.1",
+    "spacy>=3.8.14",
+    "uvicorn>=0.46.0",
+    "zss>=1.2.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["test"]
+norecursedirs = [
+    "binds/cmake-build-debug",
+    ".venv",
+]
