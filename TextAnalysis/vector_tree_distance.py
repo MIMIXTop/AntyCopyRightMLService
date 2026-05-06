@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from functools import lru_cache
 import numpy as np
 import spacy
 from spacy.language import Language
@@ -26,9 +27,13 @@ class TreeDistanceResult:
     right_size: int
 
 
+@lru_cache(maxsize=1)
 def load_pipeline(model_name: str) -> Language:
     try:
-        return spacy.load(model_name)
+        return spacy.load(
+            model_name,
+            exclude= ["ner", "lemmatizer", "attribute_ruler"]
+        )
     except OSError as error:    
         raise RuntimeError(
             f"Не удалось загрузить модель spaCy '{model_name}'. "

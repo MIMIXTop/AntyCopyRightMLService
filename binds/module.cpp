@@ -22,9 +22,9 @@ struct VectorLabel {
 };
 
 namespace std {
-    template <>
+    template<>
     struct hash<VectorLabel> {
-        size_t operator()(const VectorLabel& label) const noexcept {
+        size_t operator()(const VectorLabel &label) const noexcept {
             size_t h1 = std::hash<int>{}(label.tree_id);
             size_t h2 = std::hash<int>{}(label.node_id);
             return h1 ^ (h2 << 1);
@@ -33,16 +33,16 @@ namespace std {
 }
 
 
-
 class VectorCostModel {
 public:
     VectorCostModel(
-        const label::LabelDictionary<VectorLabel>& labels,
-        const float* vecs1,
-        const float* vecs2,
+        const label::LabelDictionary<VectorLabel> &labels,
+        const float *vecs1,
+        const float *vecs2,
         int dim
-    ) : labels_(labels), vecs1_(vecs1), vecs2_(vecs2), dim_(dim) {}
-    
+    ) : labels_(labels), vecs1_(vecs1), vecs2_(vecs2), dim_(dim) {
+    }
+
     [[nodiscard]] float del(int) const {
         return 1.0f;
     }
@@ -52,16 +52,16 @@ public:
     }
 
     [[nodiscard]] double ren(int label_id_1, int label_id_2) const {
-        const VectorLabel& left = labels_.get(label_id_1);
-        const VectorLabel& right = labels_.get(label_id_2);
+        const VectorLabel &left = labels_.get(label_id_1);
+        const VectorLabel &right = labels_.get(label_id_2);
 
-        const float* left_vec = left.tree_id == 0
-            ? vecs1_ + left.node_id * dim_
-            : vecs2_ + left.node_id * dim_;
+        const float *left_vec = left.tree_id == 0
+                                    ? vecs1_ + left.node_id * dim_
+                                    : vecs2_ + left.node_id * dim_;
 
-        const float* right_vec = right.tree_id == 0
-            ? vecs1_ + right.node_id * dim_
-            : vecs2_ + right.node_id * dim_;
+        const float *right_vec = right.tree_id == 0
+                                     ? vecs1_ + right.node_id * dim_
+                                     : vecs2_ + right.node_id * dim_;
 
         double dot = 0.0;
         for (int i = 0; i < dim_; ++i) {
@@ -73,14 +73,14 @@ public:
     }
 
 private:
-    const label::LabelDictionary<VectorLabel>& labels_;
-    const float* vecs1_;
-    const float* vecs2_;
+    const label::LabelDictionary<VectorLabel> &labels_;
+    const float *vecs1_;
+    const float *vecs2_;
     const int dim_;
 };
 
 node::Node<VectorLabel> build_tree(
-    const py::array_t<int, py::array::c_style | py::array::forcecast>& parents,
+    const py::array_t<int, py::array::c_style | py::array::forcecast> &parents,
     int tree_id
 ) {
     auto p_buf = parents.request();
@@ -90,9 +90,9 @@ node::Node<VectorLabel> build_tree(
     }
 
     int size = static_cast<int>(p_buf.shape[0]);
-    const int* p_ptr = static_cast<const int*>(p_buf.ptr);
+    const int *p_ptr = static_cast<const int *>(p_buf.ptr);
 
-    std::vector<std::vector<int>> children_map(size);
+    std::vector<std::vector<int> > children_map(size);
     int root_id = -1;
 
     for (int i = 0; i < size; ++i) {
@@ -118,14 +118,14 @@ node::Node<VectorLabel> build_tree(
     }
 
     std::function<node::Node<VectorLabel>(int)> build_subtree =
-        [&](int id) {
-            node::Node<VectorLabel> current_node(VectorLabel{tree_id, id});
+            [&](int id) {
+        node::Node current_node(VectorLabel{tree_id, id});
 
-            for (int child_id : children_map[id]) {
-                current_node.add_child(build_subtree(child_id));
-            }
+        for (int child_id: children_map[id]) {
+            current_node.add_child(build_subtree(child_id));
+        }
 
-            return current_node;
+        return current_node;
     };
 
     return build_subtree(root_id);
@@ -161,8 +161,8 @@ double compute_apted_distance(
 
     int dim = static_cast<int>(v1_buf.shape[1]);
 
-    const float* ptr1 = static_cast<const float*>(v1_buf.ptr);
-    const float* ptr2 = static_cast<const float*>(v2_buf.ptr);
+    const float *ptr1 = static_cast<const float *>(v1_buf.ptr);
+    const float *ptr2 = static_cast<const float *>(v2_buf.ptr);
 
     auto tree1 = build_tree(parents1, 0);
     auto tree2 = build_tree(parents2, 1);
@@ -183,5 +183,7 @@ double compute_apted_distance(
 PYBIND11_MODULE(tree_wrapper, m) {
     m.doc() = "APTED tree distance bindings";
 
-    m.def("compute_apted_distance", &compute_apted_distance);
+    m.def(
+        "compute_apted_distance",
+        &compute_apted_distance);
 }

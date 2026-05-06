@@ -23,3 +23,8 @@ norecursedirs = [
     "binds/cmake-build-debug",
     ".venv",
 ]
+
+[dependency-groups]
+dev = [
+    "snakeviz>=2.2.2",
+]
