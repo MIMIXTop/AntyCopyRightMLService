@@ -10,6 +10,11 @@ class DocumentRequest(BaseModel):
     id: str
     text: list[Fragment]
 
+class FragmentRequest(BaseModel):
+    id: str
+    first_text: str
+    second_text: str
+
 
 class AnalysisOptions(BaseModel):
     min_document_similarity: float = 0.0
@@ -26,3 +31,9 @@ class AnalysisOptions(BaseModel):
 class AnalysisRequest(BaseModel):
     documents: list[DocumentRequest]
     options: AnalysisOptions = Field(default_factory=AnalysisOptions)
+
+
+class FragmentAnalysisResponse(BaseModel):
+    document_1_id: str
+    document_2_id: str
+    fragment_name: str

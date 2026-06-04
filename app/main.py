@@ -5,7 +5,7 @@ from dataclasses import dataclass
 import uvicorn
 from fastapi import FastAPI, HTTPException
 
-from RequestModels.requests import AnalysisRequest, DocumentRequest
+from RequestModels.requests import AnalysisRequest, DocumentRequest, FragmentRequest
 from TextAnalysis.text_operations import analyze_documents
 
 
@@ -59,6 +59,11 @@ async def analysis(request: AnalysisRequest | list[DocumentRequest]) -> dict[str
     except RuntimeError as error:
         raise HTTPException(status_code=500, detail=str(error)) from error
 
+
+@app.post("/fragments_analysis")
+async def fragments_analysis(request: FragmentRequest):
+
+    ...
 
 if __name__ == "__main__":
     uvicorn.run("main:app" , reload=True)
