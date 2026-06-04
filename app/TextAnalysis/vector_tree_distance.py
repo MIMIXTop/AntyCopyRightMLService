@@ -27,12 +27,14 @@ class TreeDistanceResult:
     right_size: int
 
 
-@lru_cache(maxsize=1)
-def load_pipeline(model_name: str) -> Language:
+@lru_cache(maxsize=5)
+def load_pipeline(model_name: str, exclude=None) -> Language:
+    if exclude is None:
+        exclude = ["ner", "lemmatizer", "attribute_ruler"]
     try:
         return spacy.load(
             model_name,
-            exclude= ["ner", "lemmatizer", "attribute_ruler"]
+            exclude= exclude
         )
     except OSError as error:    
         raise RuntimeError(

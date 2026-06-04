@@ -11,9 +11,10 @@ class DocumentRequest(BaseModel):
     text: list[Fragment]
 
 class FragmentRequest(BaseModel):
-    id: str
-    first_text: str
-    second_text: str
+    first_document_id: str
+    second_document_id: str
+    first_fragment_id: str
+    second_fragment_id: str
 
 
 class AnalysisOptions(BaseModel):

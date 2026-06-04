@@ -11,8 +11,8 @@ from statistics import fmean
 import numpy as np
 from zss import Node
 
-from RequestModels.requests import DocumentRequest
-from TextAnalysis.analysis_dataclass import (
+from app.RequestModels.requests import DocumentRequest
+from app.TextAnalysis.analysis_dataclass import (
     DocumentComparison,
     DocumentInfo,
     DocumentPairSummary,
@@ -22,8 +22,7 @@ from TextAnalysis.analysis_dataclass import (
     SectionSummary,
     TreeMetadata,
 )
-from TextAnalysis import vector_tree_distance
-
+from app.TextAnalysis import vector_tree_distance
 
 DEFAULT_TOP_K_CANDIDATES = 3
 TITLE_ALIASES = {

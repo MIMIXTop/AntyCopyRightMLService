@@ -5,13 +5,18 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
+    "alembic>=1.18.4",
+    "asyncpg>=0.31.0",
+    "cdifflib>=1.2.9",
     "fastapi>=0.136.1",
     "numpy>=2.4.4",
     "pybind11>=3.0.4",
     "pydantic>=2.13.3",
+    "pydantic-settings>=2.14.1",
     "pytest>=9.0.3",
     "setuptools>=82.0.1",
     "spacy>=3.8.14",
+    "sqlalchemy>=2.0.50",
     "uvicorn>=0.46.0",
     "zss>=1.2.0",
 ]

@@ -4,9 +4,13 @@ from dataclasses import dataclass
 
 import uvicorn
 from fastapi import FastAPI, HTTPException
+from sqlalchemy import select
 
-from RequestModels.requests import AnalysisRequest, DocumentRequest, FragmentRequest
-from TextAnalysis.text_operations import analyze_documents
+from app.RequestModels.requests import AnalysisRequest, DocumentRequest, FragmentRequest
+from app.TextAnalysis.text_operations import analyze_documents
+from app.TextAnalysis.colored_text import colored_highlight
+from app.database.database import SessionDep
+from app.database.models import DocumentFragmentModel
 
 
 app = FastAPI(title="AntiCopyRightMLService")
@@ -60,10 +64,28 @@ async def analysis(request: AnalysisRequest | list[DocumentRequest]) -> dict[str
         raise HTTPException(status_code=500, detail=str(error)) from error
 
 
-@app.post("/fragments_analysis")
-async def fragments_analysis(request: FragmentRequest):
+@app.get("/fragments_analysis")
+async def fragments_analysis(request: FragmentRequest, session: SessionDep):
+    res1 = await session.execute(
+        select(DocumentFragmentModel).where(
+            DocumentFragmentModel.document_id == request.first_document_id,
+            DocumentFragmentModel.id == request.first_fragment_id,
+        )
+    )
+    first: DocumentFragmentModel | None = res1.scalars().first()
 
-    ...
+    res2 = await session.execute(
+        select(DocumentFragmentModel).where(
+            DocumentFragmentModel.document_id == request.second_document_id,
+            DocumentFragmentModel.id == request.second_fragment_id,
+        )
+    )
+    second: DocumentFragmentModel | None = res2.scalars().first()
+
+    if not first or not second:
+        raise HTTPException(status_code=404, detail="Fragment not found")
+
+    return colored_highlight(first.content, second.content)
 
 if __name__ == "__main__":
     uvicorn.run("main:app" , reload=True)

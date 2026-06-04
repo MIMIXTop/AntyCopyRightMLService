@@ -45,29 +45,21 @@ def apply_html_tags(text, coords):
     return final_html
 
 
-def colored_highlight(text1, text2, min_words=3, max_gap=2):
-    pipeline1 = load_pipeline(DEFAULT_MODEL)
-    pipeline2 = load_pipeline(DEFAULT_MODEL)
+def colored_highlight(text1, text2, min_words=4, max_gap=2):
+    nlp = load_pipeline('ru_core_news_md', list[str])
 
-    if callable(pipeline1):
-        doc1 = pipeline1(text1)
-    else:
-        doc1 = pipeline1
-
-    if callable(pipeline2):
-        doc2 = pipeline2(text2)
-    else:
-        doc2 = pipeline2
+    doc1 = nlp(text1)
+    doc2 = nlp(text2)
 
     def extract_words(doc):
         words = []
-        for tokens in doc:
-            if not tokens.is_punct and not tokens.is_space:
+        for token in doc:
+            if not token.is_punct and not token.is_space:
                 words.append({
-                    'text': tokens.text,
-                    'lemma': tokens.lemma_.lower(),
-                    'start_char': tokens.idx,
-                    'end_char': tokens.idx + len(tokens.text),
+                    'text': token.text,
+                    'lemma': token.lemma_.lower(),
+                    'start_char': token.idx,
+                    'end_char': token.idx + len(token.text)
                 })
         return words
 
@@ -80,40 +72,40 @@ def colored_highlight(text1, text2, min_words=3, max_gap=2):
     matcher = CSequenceMatcher(None, lemmas1, lemmas2)
     raw_blocks = matcher.get_matching_blocks()
 
-    merge_blocks = []
+    merged_blocks = []
     curr = None
 
-    for blocks in raw_blocks:
-        if blocks.size == 0:
+    for block in raw_blocks:
+        if block.size == 0:
             continue
 
         if curr is None:
             curr = {
-                'a_start': blocks.a, 'a_end': blocks.a + blocks.size,
-                'b_start': blocks.b, 'b_end': blocks.b + blocks.size,
+                'a_start': block.a, 'a_end': block.a + block.size,
+                'b_start': block.b, 'b_end': block.b + block.size
             }
         else:
-            gap_a = blocks.a - curr['a_end']
-            gap_b = blocks.b - curr['b_end']
+            gap_a = block.a - curr['a_end']
+            gap_b = block.b - curr['b_end']
 
             if 0 <= gap_a <= max_gap and 0 <= gap_b <= max_gap:
-                curr['a_end'] = blocks.a + blocks.size
-                curr['b_end'] = blocks.b + blocks.size
+                curr['a_end'] = block.a + block.size
+                curr['b_end'] = block.b + block.size
             else:
                 if (curr['a_end'] - curr['a_start']) >= min_words:
-                    merge_blocks.append(curr)
+                    merged_blocks.append(curr)
                 curr = {
-                    'a_start': blocks.a, 'a_end': blocks.a + blocks.size,
-                    'b_start': blocks.b, 'b_end': blocks.b + blocks.size,
+                    'a_start': block.a, 'a_end': block.a + block.size,
+                    'b_start': block.b, 'b_end': block.b + block.size
                 }
 
     if curr and (curr['a_end'] - curr['a_start']) >= min_words:
-        merge_blocks.append(curr)
+        merged_blocks.append(curr)
 
     coords1 = []
     coords2 = []
 
-    for i, mb in enumerate(merge_blocks):
+    for i, mb in enumerate(merged_blocks):
         color_pair = COLORS[i % len(COLORS)]
 
         start_char1 = words1[mb['a_start']]['start_char']
@@ -124,6 +116,7 @@ def colored_highlight(text1, text2, min_words=3, max_gap=2):
         end_char2 = words2[mb['b_end'] - 1]['end_char']
         coords2.append((start_char2, end_char2, color_pair, i + 1))
 
+    # --- ОПТИМИЗИРОВАННАЯ ФУНКЦИЯ ПРИМЕНЕНИЯ ТЕГОВ ---
     def apply_html_safe(text, coords):
         # Сортируем от начала к концу
         coords.sort(key=lambda x: x[0])
@@ -155,39 +148,9 @@ def colored_highlight(text1, text2, min_words=3, max_gap=2):
         # Склеиваем массив в строку и меняем переносы
         return "".join(parts).replace('\n', '<br>\n')
 
-    html_text1 = apply_html_safe(text1, coords1)
-    html_text2 = apply_html_safe(text2, coords2)
+    # ------------------------------------------------
 
-    # Сохраняем результат последнего вызова в HTML-файл в корне репозитория
-    try:
-        full_html = (
-            "<!doctype html>\n"
-            "<html lang=\"ru\">\n"
-            "<head>\n"
-            "  <meta charset=\"utf-8\"/>\n"
-            "  <title>colored_highlight result</title>\n"
-            "  <style>\n"
-            "    body { font-family: Arial, sans-serif; padding: 1rem; }\n"
-            "    .frag { margin-bottom: 1.5rem; white-space: pre-wrap; }\n"
-            "    span[title] { cursor: help; }\n"
-            "  </style>\n"
-            "</head>\n"
-            "<body>\n"
-            "  <h1>colored_highlight — last result</h1>\n"
-            "  <h2>Text 1</h2>\n"
-            "  <div class=\"frag\" id=\"frag1\">" + html_text1 + "</div>\n"
-            "  <h2>Text 2</h2>\n"
-            "  <div class=\"frag\" id=\"frag2\">" + html_text2 + "</div>\n"
-            "</body>\n"
-            "</html>"
-        )
-        with open("colored_highlight_last.html", "w", encoding="utf-8") as f:
-            f.write(full_html)
-    except Exception:
-        # Не прерываем выполнение функции, если сохранение не удалось
-        pass
+    html1 = apply_html_safe(text1, coords1)
+    html2 = apply_html_safe(text2, coords2)
 
-    # Логируем путь к файлу для удобства (можно убрать при желании)
-    print("Saved colored_highlight result to colored_highlight_last.html")
-
-    return html_text1, html_text2
+    return html1, html2
