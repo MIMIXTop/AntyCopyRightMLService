@@ -27,7 +27,7 @@ class TreeDistanceResult:
     right_size: int
 
 
-@lru_cache(maxsize=5)
+@lru_cache(maxsize=2)
 def load_pipeline(model_name: str, exclude=None) -> Language:
     if exclude is None:
         exclude = ["ner", "lemmatizer", "attribute_ruler"]
@@ -42,6 +42,7 @@ def load_pipeline(model_name: str, exclude=None) -> Language:
             f"Установите ее командой: python -m spacy download {model_name}"
         ) from error
 
+default_model_loaded = load_pipeline(DEFAULT_MODEL)
 
 def token_vector(token: Token) -> np.ndarray:
     vec = np.asarray(token.vector, dtype=np.float64)

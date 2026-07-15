@@ -1,7 +1,8 @@
 from __future__ import annotations
 
+from app.TextAnalysis.vector_tree_distance import default_model_loaded
 from collections import defaultdict
-from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from dataclasses import asdict
 from heapq import nlargest
 from itertools import combinations
@@ -120,8 +121,7 @@ def build_fragments(
     if not raw_fragments:
         return []
 
-    nlp = vector_tree_distance.load_pipeline(vector_tree_distance.DEFAULT_MODEL)
-    docs = list(nlp.pipe(fragment[5] for fragment in raw_fragments))
+    docs = list(default_model_loaded.pipe(fragment[5] for fragment in raw_fragments))
     fragments: list[Fragment] = []
 
     for raw_fragment, doc in zip(raw_fragments, docs, strict=False):
@@ -323,6 +323,8 @@ def compare_section_groups(
     section_groups: dict[str, list[Fragment]],
     max_workers: int,
 ) -> dict[str, list[SectionPairComparison]]:
+    results = []
+
     all_pairs = [
         pair
         for fragments in section_groups.values()
@@ -509,7 +511,6 @@ def analyze_documents(
     selected_titles = None
     if titles:
         selected_titles = {normalize_title(title, strict_titles) for title in titles}
-
     fragments = build_fragments(
         documents=documents,
         strict_titles=strict_titles,

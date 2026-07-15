@@ -14,7 +14,6 @@ FetchContent_Declare(
         GIT_REPOSITORY https://github.com/pybind/pybind11.git
         GIT_TAG        v2.11.1
 )
-FetchContent_MakeAvailable(pybind11)
 
 message(STATUS "Fetching tree-similarity (APTED)...")
 FetchContent_Declare(
@@ -22,7 +21,15 @@ FetchContent_Declare(
         GIT_REPOSITORY https://github.com/DatabaseGroup/tree-similarity.git
         GIT_TAG        master
 )
-FetchContent_MakeAvailable(tree_similarity)
+
+message(STATUS "Fetching eigen...")
+FetchContent_Declare(
+        eigen
+        GIT_REPOSITORY https://gitlab.com/libeigen/eigen.git
+        GIT_TAG        5.0.0
+)
+
+FetchContent_MakeAvailable(pybind11 tree_similarity eigen)
 
 find_package(Python REQUIRED COMPONENTS Interpreter Development)
 
@@ -34,7 +41,7 @@ execute_process(
 
 message(STATUS "NumPy include dir found at: ${NUMPY_INCLUDE_DIR}")
 
-pybind11_add_module(tree_wrapper module.cpp)
+pybind11_add_module(tree_wrapper module.cpp VectorCostModel.cpp ComputeFunction.cpp)
 
 set_target_properties(tree_wrapper PROPERTIES
         LIBRARY_OUTPUT_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
@@ -44,6 +51,8 @@ target_include_directories(tree_wrapper PRIVATE
         ${tree_similarity_SOURCE_DIR}/src
         ${NUMPY_INCLUDE_DIR}
 )
+
+target_link_libraries(tree_wrapper PRIVATE Eigen3::Eigen)
 
 if(MSVC)
     target_compile_options(tree_wrapper PRIVATE /O2 /fp:fast)

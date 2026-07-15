@@ -4,9 +4,10 @@ import pybind11
 ext_modules = [
     Extension(
         'tree_wrapper',
-        sources=['module.cpp'],
+        sources=['module.cpp', 'VectorCostModel.cpp'],
         include_dirs=[pybind11.get_include()],
         language='c++',
+        #extra_compile_args=['-std=c++23', '-O3', '--ffast-math']
     ),
 ]
 

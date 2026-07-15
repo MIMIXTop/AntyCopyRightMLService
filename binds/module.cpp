@@ -1,83 +1,15 @@
+#include "VectorLabel.hpp"
+#include "VectorCostModel.hpp"
+#include "Structures.hpp"
+
 #include <pybind11/pybind11.h>
 #include <pybind11/numpy.h>
 #include <node/node.h>
-#include <label/label_dictionary.h>
 
 #include "node/tree_indexer.h"
 #include "ted/apted_tree_index.h"
 
 namespace py = pybind11;
-
-struct VectorLabel {
-    int tree_id;
-    int node_id;
-
-    unsigned int get_type() const {
-        return 0;
-    }
-
-    bool operator==(const VectorLabel &other) const {
-        return tree_id == other.tree_id && node_id == other.node_id;
-    }
-};
-
-namespace std {
-    template<>
-    struct hash<VectorLabel> {
-        size_t operator()(const VectorLabel &label) const noexcept {
-            size_t h1 = std::hash<int>{}(label.tree_id);
-            size_t h2 = std::hash<int>{}(label.node_id);
-            return h1 ^ (h2 << 1);
-        }
-    };
-}
-
-
-class VectorCostModel {
-public:
-    VectorCostModel(
-        const label::LabelDictionary<VectorLabel> &labels,
-        const float *vecs1,
-        const float *vecs2,
-        int dim
-    ) : labels_(labels), vecs1_(vecs1), vecs2_(vecs2), dim_(dim) {
-    }
-
-    [[nodiscard]] float del(int) const {
-        return 1.0f;
-    }
-
-    [[nodiscard]] float ins(int) const {
-        return 1.0f;
-    }
-
-    [[nodiscard]] double ren(int label_id_1, int label_id_2) const {
-        const VectorLabel &left = labels_.get(label_id_1);
-        const VectorLabel &right = labels_.get(label_id_2);
-
-        const float *left_vec = left.tree_id == 0
-                                    ? vecs1_ + left.node_id * dim_
-                                    : vecs2_ + left.node_id * dim_;
-
-        const float *right_vec = right.tree_id == 0
-                                     ? vecs1_ + right.node_id * dim_
-                                     : vecs2_ + right.node_id * dim_;
-
-        double dot = 0.0;
-        for (int i = 0; i < dim_; ++i) {
-            dot += left_vec[i] * right_vec[i];
-        }
-
-        dot = std::max(-1.0, std::min(1.0, dot));
-        return std::max(0.0, 1.0 - dot);
-    }
-
-private:
-    const label::LabelDictionary<VectorLabel> &labels_;
-    const float *vecs1_;
-    const float *vecs2_;
-    const int dim_;
-};
 
 node::Node<VectorLabel> build_tree(
     const py::array_t<int, py::array::c_style | py::array::forcecast> &parents,
@@ -132,10 +64,10 @@ node::Node<VectorLabel> build_tree(
 }
 
 double compute_apted_distance(
-    py::array_t<float, py::array::c_style | py::array::forcecast> vec1,
-    py::array_t<int, py::array::c_style | py::array::forcecast> parents1,
-    py::array_t<float, py::array::c_style | py::array::forcecast> vec2,
-    py::array_t<int, py::array::c_style | py::array::forcecast> parents2
+    const py::array_t<float, py::array::c_style | py::array::forcecast> &vec1,
+    const py::array_t<int, py::array::c_style | py::array::forcecast> &parents1,
+    const py::array_t<float, py::array::c_style | py::array::forcecast> &vec2,
+    const py::array_t<int, py::array::c_style | py::array::forcecast> &parents2
 ) {
     auto v1_buf = vec1.request();
     auto v2_buf = vec2.request();
@@ -179,6 +111,10 @@ double compute_apted_distance(
     ted::APTEDTreeIndex<VectorCostModel> apted(cost_model);
     return apted.ted(t1, t2);
 }
+
+DocumentAnalysisResult analysis_documents(
+
+);
 
 PYBIND11_MODULE(tree_wrapper, m) {
     m.doc() = "APTED tree distance bindings";

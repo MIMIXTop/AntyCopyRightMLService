@@ -44,10 +44,12 @@ dependencies = [
     { name = "cdifflib" },
     { name = "fastapi" },
     { name = "numpy" },
+    { name = "py-spy" },
     { name = "pybind11" },
     { name = "pydantic" },
     { name = "pydantic-settings" },
     { name = "pytest" },
+    { name = "pytracy" },
     { name = "setuptools" },
     { name = "spacy" },
     { name = "sqlalchemy" },
@@ -67,10 +69,12 @@ requires-dist = [
     { name = "cdifflib", specifier = ">=1.2.9" },
     { name = "fastapi", specifier = ">=0.136.1" },
     { name = "numpy", specifier = ">=2.4.4" },
+    { name = "py-spy", specifier = ">=0.4.2" },
     { name = "pybind11", specifier = ">=3.0.4" },
     { name = "pydantic", specifier = ">=2.13.3" },
     { name = "pydantic-settings", specifier = ">=2.14.1" },
     { name = "pytest", specifier = ">=9.0.3" },
+    { name = "pytracy", specifier = ">=0.0.2" },
     { name = "setuptools", specifier = ">=82.0.1" },
     { name = "spacy", specifier = ">=3.8.14" },
     { name = "sqlalchemy", specifier = ">=2.0.50" },
@@ -673,6 +677,21 @@ wheels = [
 ]
 
 [[package]]
+name = "py-spy"
+version = "0.4.2"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/93/d8/5b71371f50cf153b1307e5a11ac8a4ce4d85651dae946bd7e9a064146545/py_spy-0.4.2.tar.gz", hash = "sha256:90e600b27bb6bb40479637baca5a5b4bc2ba3395c93d889e672315d93042c4ae", size = 286374, upload-time = "2026-04-24T22:08:54.906Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/ef/21/ec030145a0c7992bd4b9eafb2f06f56358b3a5339eab4a16534baf3c69aa/py_spy-0.4.2-py2.py3-none-macosx_10_12_x86_64.macosx_11_0_arm64.macosx_10_12_universal2.whl", hash = "sha256:1ccf688393105111684435f035bc14ec3f22117dd2b85b2414612cf27a22755a", size = 3743992, upload-time = "2026-04-24T22:08:45.438Z" },
+    { url = "https://files.pythonhosted.org/packages/50/80/de5fd27243c2be03692ecd317bf0dbe24b4c6f78f689ce111e7277a7cb09/py_spy-0.4.2-py2.py3-none-macosx_11_0_arm64.whl", hash = "sha256:a0e6f6810ccf0fc5e64e85e0182a5b626c4496eec01b14fb8755154b363a4831", size = 1859057, upload-time = "2026-04-24T22:08:46.946Z" },
+    { url = "https://files.pythonhosted.org/packages/89/23/3eb4c23c684ebd667674ce1d076ae855e0621d1d9bd5e052aa3f7982f757/py_spy-0.4.2-py2.py3-none-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:142887e984a4e541071c99a4401ff8c3770f255d329dbd0f64e8c1dd51882cce", size = 2828136, upload-time = "2026-04-24T22:08:48.519Z" },
+    { url = "https://files.pythonhosted.org/packages/ca/01/6314152cf9ad3310ebacbf2c47b5ed858086530f8e12b1a665725ca5e0f4/py_spy-0.4.2-py2.py3-none-manylinux_2_17_armv7l.manylinux2014_armv7l.whl", hash = "sha256:7f1c6d9b0e2379ead5bf792df43f4cf36153aa79e6dda4fb8ac7740cf8017110", size = 2857707, upload-time = "2026-04-24T22:08:49.677Z" },
+    { url = "https://files.pythonhosted.org/packages/cc/1f/0960a129d504728d28a51dbd5a04ce94031eb75bac676341da7aefdd8232/py_spy-0.4.2-py2.py3-none-manylinux_2_5_i686.manylinux1_i686.whl", hash = "sha256:24720573f95230653b457671a1dcc3c5a381fcf4e92677761e328a430ad251b2", size = 2301852, upload-time = "2026-04-24T22:08:51.152Z" },
+    { url = "https://files.pythonhosted.org/packages/f9/34/dd7d3c763a00b7b965e25a5eab0acd1a345dbaf0f45fffe595278873a1c0/py_spy-0.4.2-py2.py3-none-manylinux_2_5_x86_64.manylinux1_x86_64.whl", hash = "sha256:aeb0323409199c785f730645e9f4bb7a7b9ca2c481f2c331a55642b5d13fa52f", size = 2936518, upload-time = "2026-04-24T22:08:52.264Z" },
+    { url = "https://files.pythonhosted.org/packages/6f/ed/1409cdb557e558a6c98003ab12fdd4284699e158c167c187cb0f124eea4c/py_spy-0.4.2-py2.py3-none-win_amd64.whl", hash = "sha256:8b06a353c177677e4e1701b288d8c58e2f8d4208ee81a8048d9f72ba800918f8", size = 1894002, upload-time = "2026-04-24T22:08:53.811Z" },
+]
+
+[[package]]
 name = "pybind11"
 version = "3.0.4"
 source = { registry = "https://pypi.org/simple" }
@@ -798,6 +817,23 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/82/ed/0301aeeac3e5353ef3d94b6ec08bbcabd04a72018415dcb29e588514bba8/python_dotenv-1.2.2.tar.gz", hash = "sha256:2c371a91fbd7ba082c2c1dc1f8bf89ca22564a087c2c287cd9b662adde799cf3", size = 50135, upload-time = "2026-03-01T16:00:26.196Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/0b/d7/1959b9648791274998a9c3526f6d0ec8fd2233e4d4acce81bbae76b44b2a/python_dotenv-1.2.2-py3-none-any.whl", hash = "sha256:1d8214789a24de455a8b8bd8ae6fe3c6b69a5e3d64aa8a8e5d68e694bbcb285a", size = 22101, upload-time = "2026-03-01T16:00:25.09Z" },
+]
+
+[[package]]
+name = "pytracy"
+version = "0.0.2"
+source = { registry = "https://pypi.org/simple" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/53/6f/0dea40f187b0a91ef367e78859ce5fc862417ab0ee383dffaf6fae0d734d/pytracy-0.0.2-cp313-cp313-manylinux_2_17_i686.manylinux2014_i686.whl", hash = "sha256:b88bab5aa374c32109f51e2e22cff1b4c2a200cb835fcf58018d33192b1939b5", size = 1266158, upload-time = "2024-11-27T18:19:34.297Z" },
+    { url = "https://files.pythonhosted.org/packages/ae/33/066c7a70d841c3f4eff410b235e8184eb2bb6fdc86e07efbb949f41d53dc/pytracy-0.0.2-cp313-cp313-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:299f73f6db129c069fc5217aeeb3a60d202aad6bfb22a02835aab524e51a7431", size = 1271730, upload-time = "2024-11-27T18:19:36.26Z" },
+    { url = "https://files.pythonhosted.org/packages/c4/7b/0c6d337cdfe7737d85a65883c6f48dc3abf507ef392cc5c0122a1490c2ff/pytracy-0.0.2-cp313-cp313-musllinux_1_2_i686.whl", hash = "sha256:d22e9189584bf9079b90cbb97b542389c08860bd628c5b2049ad78cad42cfca5", size = 2275266, upload-time = "2024-11-27T18:19:38.085Z" },
+    { url = "https://files.pythonhosted.org/packages/c6/d1/ea5ec327898c314e4043dee77c84b1d69e613f2e4a235fd1bc9656f5df6d/pytracy-0.0.2-cp313-cp313-musllinux_1_2_x86_64.whl", hash = "sha256:0cfb3099bc43dd746c8e2556795740336337e94971d859f52f40713c78f084b1", size = 2183920, upload-time = "2024-11-27T18:19:39.348Z" },
+    { url = "https://files.pythonhosted.org/packages/54/27/8880e1a1fc59036d663c9c3d75bffd46fd3803dc673c2326eb8d211aacfc/pytracy-0.0.2-cp313-cp313-win_amd64.whl", hash = "sha256:b5d03562afc53d0b7644e9f64ce74ad8a9a0a0f1459db15867f6d859d4699679", size = 117265, upload-time = "2024-11-27T18:19:40.489Z" },
+    { url = "https://files.pythonhosted.org/packages/b9/7d/c36a751adbfa151941749a873df81df78699719c5d16e97882cfe6c526c3/pytracy-0.0.2-cp313-cp313t-manylinux_2_17_i686.manylinux2014_i686.whl", hash = "sha256:186ea486ee525155676117e677f4e8bb345cc05646a2578a4e614ea317ef3a68", size = 1297857, upload-time = "2024-11-27T18:19:41.473Z" },
+    { url = "https://files.pythonhosted.org/packages/77/4d/0d7ad54207f658253b13c3498a0d1c063b879d74a9aa55b30bf2cda037ec/pytracy-0.0.2-cp313-cp313t-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:6d1ed15f79f2ae717230ebe2080b5031bab3a7995fb43d7a5c0d9b1ca254c473", size = 1303426, upload-time = "2024-11-27T18:19:42.772Z" },
+    { url = "https://files.pythonhosted.org/packages/f7/a5/e55b461bb70883bfcd8166bb43f67dbf24533cce418cb8525d30172ba609/pytracy-0.0.2-cp313-cp313t-musllinux_1_2_i686.whl", hash = "sha256:4e415fe6825ada475afd6cb1dd4f526ec840bf0a4ee7e14cb20a11b33d3682fd", size = 2295112, upload-time = "2024-11-27T18:19:44.798Z" },
+    { url = "https://files.pythonhosted.org/packages/53/71/8f13042b16ea5a2a599a591bbd6c37694ec541f928cbd1252363c7ffba96/pytracy-0.0.2-cp313-cp313t-musllinux_1_2_x86_64.whl", hash = "sha256:204567505dc807c61c91b83e8d62ede344b3adbe8f71e92bdada31875c291dec", size = 2202660, upload-time = "2024-11-27T18:19:46.134Z" },
+    { url = "https://files.pythonhosted.org/packages/bb/23/a6449725a9ef0c45811a581292c145ba75bdf660cba6d97bb516b18533a9/pytracy-0.0.2-cp313-cp313t-win_amd64.whl", hash = "sha256:e00f5da2c20eb7448a957a8ad03173acb7fc7eb9d840cc82badb2ac57ece9066", size = 124311, upload-time = "2024-11-27T18:19:47.445Z" },
 ]
 
 [[package]]

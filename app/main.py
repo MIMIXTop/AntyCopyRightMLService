@@ -88,4 +88,4 @@ async def fragments_analysis(request: FragmentRequest, session: SessionDep):
     return colored_highlight(first.content, second.content)
 
 if __name__ == "__main__":
-    uvicorn.run("main:app" , reload=True)
+    uvicorn.run("main:app" , reload=False)
