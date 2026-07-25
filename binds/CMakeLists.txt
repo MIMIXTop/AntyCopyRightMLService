@@ -29,7 +29,14 @@ FetchContent_Declare(
         GIT_TAG        5.0.0
 )
 
-FetchContent_MakeAvailable(pybind11 tree_similarity eigen)
+message(STATUS "Fetching nlohmann/json...")
+FetchContent_Declare(
+        json
+        GIT_REPOSITORY https://github.com/nlohmann/json.git
+        GIT_TAG        v3.12.0
+)
+
+FetchContent_MakeAvailable(pybind11 tree_similarity eigen json)
 
 find_package(Python REQUIRED COMPONENTS Interpreter Development)
 
@@ -52,7 +59,7 @@ target_include_directories(tree_wrapper PRIVATE
         ${NUMPY_INCLUDE_DIR}
 )
 
-target_link_libraries(tree_wrapper PRIVATE Eigen3::Eigen)
+target_link_libraries(tree_wrapper PRIVATE Eigen3::Eigen nlohmann_json::nlohmann_json)
 
 if(MSVC)
     target_compile_options(tree_wrapper PRIVATE /O2 /fp:fast)

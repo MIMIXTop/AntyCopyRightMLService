@@ -9,6 +9,7 @@ dependencies = [
     "asyncpg>=0.31.0",
     "cdifflib>=1.2.9",
     "fastapi>=0.136.1",
+    "myapplication>=0.1.0",
     "numpy>=2.4.4",
     "py-spy>=0.4.2",
     "pybind11>=3.0.4",
@@ -35,3 +36,7 @@ norecursedirs = [
 dev = [
     "snakeviz>=2.2.2",
 ]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["app*", "binds*"]

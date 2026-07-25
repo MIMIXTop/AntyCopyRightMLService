@@ -3,6 +3,7 @@
 #include <vector>
 #include <string>
 #include <optional>
+#include <span>
 
 struct FlatTree {
     std::vector<std::vector<double>> vectors;
@@ -10,7 +11,7 @@ struct FlatTree {
 };
 
 struct TreeMetaData {
-    std::vector<double> root_vector;
+    std::span<const float> root_vector;
     double root_norm;
     std::size_t size;
 };
@@ -34,9 +35,11 @@ struct Fragment {
     int section_index;
 };
 
+struct NativeFragment;
+
 struct SectionPairComparison {
-    Fragment left;
-    Fragment right;
+    const NativeFragment* left;
+    const NativeFragment* right;
     DocumentComparison comp;
 };
 
@@ -97,4 +100,50 @@ struct DocumentAnalysisResult {
     std::optional<OverallSummary> overall_summary;
     std::vector<std::string> skipped_sections;
     std::string message;
+};
+
+#include <pybind11/numpy.h>
+#include <pybind11/pybind11.h>
+
+template <typename T>
+using PyArray = pybind11::array_t<T, pybind11::array::c_style | pybind11::array::forcecast>;
+
+struct PyFragment {
+    std::string label;
+    std::string title;
+    std::string normalized_title;
+    std::string document_id;
+    int doc_index;
+    int section_index;
+
+    const PyArray<float> vectors;
+    const PyArray<int> parents;
+    const PyArray<int> tree_size;
+};
+
+struct NativeFragment {
+    std::string label;
+    std::string title;
+    std::string normalized_title;
+    std::string document_id;
+    int doc_index;
+    int section_index;
+
+    std::span<const float> vectors;
+    std::span<const int> parents;
+    std::span<const int> tree_size;
+
+    NativeFragment(PyFragment&& py_fragment) {
+        this->doc_index = py_fragment.doc_index;
+        this->section_index = py_fragment.section_index;
+
+        std::swap(this->label, py_fragment.label);
+        std::swap(this->title, py_fragment.title);
+        std::swap(this->normalized_title, py_fragment.normalized_title);
+        std::swap(this->document_id, py_fragment.document_id);
+
+        this->vectors = std::span(static_cast<const float *>(py_fragment.vectors.request().ptr), py_fragment.vectors.size());
+        this->parents = std::span(static_cast<const int *>(py_fragment.parents.request().ptr), py_fragment.parents.size());
+        this->tree_size = std::span(static_cast<const int *>(py_fragment.tree_size.request().ptr), py_fragment.tree_size.size());
+    }
 };

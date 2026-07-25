@@ -1,8 +1,10 @@
 from __future__ import annotations
 
-from app.TextAnalysis.vector_tree_distance import default_model_loaded
+import json
+
+from app.TextAnalysis.vector_tree_distance import default_model_loaded, tree_to_arrays
 from collections import defaultdict
-from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
+from concurrent.futures import ProcessPoolExecutor
 from dataclasses import asdict
 from heapq import nlargest
 from itertools import combinations
@@ -11,6 +13,12 @@ from statistics import fmean
 
 import numpy as np
 from zss import Node
+
+try:
+    from binds import tree_wrapper
+except ImportError:
+    tree_wrapper = None
+
 
 from app.RequestModels.requests import DocumentRequest
 from app.TextAnalysis.analysis_dataclass import (
@@ -607,3 +615,79 @@ def analyze_documents(
         }
     )
     return response
+
+
+def fragment_to_pyfragment(frag: Fragment) -> tree_wrapper.PyFragment:
+    if not frag.vector_trees:
+        return tree_wrapper.PyFragment(
+            frag.label, frag.title, frag.normalized_title, frag.document_id,
+            frag.doc_index, frag.section_index,
+            np.empty((0, 300), dtype=np.float32),
+            np.empty((0,), dtype=np.int32),
+            np.empty((0,), dtype=np.int32)
+        )
+    vecs_list = []
+    parents_list = []
+    sizes_list = []
+
+    for tree in frag.vector_trees:
+        v, p = tree_to_arrays(tree)
+        vecs_list.append(v)
+        parents_list.append(p)
+        sizes_list.append(len(v))
+
+    return tree_wrapper.PyFragment(
+        frag.label, frag.title, frag.normalized_title, frag.document_id,
+        frag.doc_index, frag.section_index,
+        np.vstack(vecs_list),
+        np.concatenate(parents_list),
+        np.array(sizes_list, dtype=np.int32)
+    )
+
+def analyze_documents_fast(
+        documents: list[DocumentRequest],
+        strict_titles: bool = False,
+        titles: list[str] | None = None,
+        document_limit: int | None = 7,
+        jobs: int = 0,
+) -> str:
+    selected_titles = None
+    if titles:
+        selected_titles = {normalize_title(title, strict_titles) for title in titles}
+
+    fragments = build_fragments(
+        documents=documents,
+        strict_titles=strict_titles,
+        only_titles=selected_titles,
+        document_limit=document_limit,
+    )
+
+    if not fragments:
+        return json.dumps({
+            "documents": len(documents),
+            "source_documents": len(documents[:document_limit]) if document_limit is not None else len(documents),
+            "fragments": 0,
+            "sections": 0,
+            "comparable_sections": 0,
+            "document_inventory": [],
+            "section_inventory": [],
+            "skipped_sections": [],
+            "section_summaries": [],
+            "document_pair_summaries": [],
+            "overall_summary": None,
+            "message": "Не найдено разделов для анализа.",
+        }, ensure_ascii=False)
+
+    py_fragments = [fragment_to_pyfragment(f) for f in fragments]
+
+    top_k = DEFAULT_TOP_K_CANDIDATES if DEFAULT_TOP_K_CANDIDATES is not None else -1
+
+    json_result_str = tree_wrapper.analyze_documents_opt(
+        py_fragments,
+        hardware_worker_count(jobs),
+        strict_titles,
+        list(selected_titles) if selected_titles else [],
+        top_k
+    )
+
+    return json_result_str

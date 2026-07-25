@@ -14,3 +14,5 @@ build
 .codex
 .pytest_cache
 cmake-build-*
+
+profile_payload.py
