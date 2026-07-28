@@ -3,11 +3,11 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import uvicorn
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Response
 from sqlalchemy import select
 
 from app.RequestModels.requests import AnalysisRequest, DocumentRequest, FragmentRequest
-from app.TextAnalysis.text_operations import analyze_documents
+from app.TextAnalysis.text_operations import analyze_documents, analyze_documents_fast
 from app.TextAnalysis.colored_text import colored_highlight
 from app.database.database import SessionDep
 from app.database.models import DocumentFragmentModel
@@ -45,7 +45,7 @@ async def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@app.post("/analysis")
+#@app.post("/analysis")
 async def analysis(request: AnalysisRequest | list[DocumentRequest]) -> dict[str, object]:
     parsed_request = parse_analysis_request(request)
     documents = parsed_request.documents
@@ -62,6 +62,18 @@ async def analysis(request: AnalysisRequest | list[DocumentRequest]) -> dict[str
         )
     except RuntimeError as error:
         raise HTTPException(status_code=500, detail=str(error)) from error
+
+@app.post("/analysis")
+async def analyze_documents_cpp_endpoint(request: AnalysisRequest):
+    json_string = analyze_documents_fast(
+        documents=request.documents,
+        strict_titles=request.options.strict_titles,
+        titles=request.options.titles,
+        document_limit=len(request.documents),
+        jobs=8
+    )
+
+    return Response(content=json_string, media_type="application/json")
 
 
 @app.get("/fragments_analysis")
