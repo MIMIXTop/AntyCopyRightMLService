@@ -24,7 +24,7 @@ double compute_apted_prebuild(
     int dim
 ) ;
 
-std::span<const float> get_tree_vectors(const NativeFragment *fragment, int tree_idx, int dim = 300);
+std::span<const float> get_tree_vectors(const NativeFragment *fragment, int tree_id);
 
 std::span<const int> get_tree_parents(const NativeFragment *fragment, int tree_idx);
 
@@ -44,7 +44,7 @@ double compute_apted_distance_internal(
     int dim
 );
 
-std::vector<TreeMetaData> build_tree_metadata_cpp(const NativeFragment *fragment, int dim = 300);
+std::vector<TreeMetaData> build_tree_metadata_cpp(const NativeFragment *fragment);
 
 double cheap_candidate_score(const TreeMetaData& left, const TreeMetaData& right);
 

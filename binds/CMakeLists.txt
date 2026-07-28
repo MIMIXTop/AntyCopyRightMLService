@@ -54,12 +54,15 @@ set_target_properties(tree_wrapper PROPERTIES
         LIBRARY_OUTPUT_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
 )
 
+find_package(OpenMP REQUIRED)
+
 target_include_directories(tree_wrapper PRIVATE
         ${tree_similarity_SOURCE_DIR}/src
         ${NUMPY_INCLUDE_DIR}
 )
 
-target_link_libraries(tree_wrapper PRIVATE Eigen3::Eigen nlohmann_json::nlohmann_json)
+target_link_libraries(tree_wrapper PRIVATE Eigen3::Eigen nlohmann_json::nlohmann_json OpenMP::OpenMP_CXX)
+
 
 if(MSVC)
     target_compile_options(tree_wrapper PRIVATE /O2 /fp:fast)

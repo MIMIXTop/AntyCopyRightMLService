@@ -128,22 +128,42 @@ struct NativeFragment {
     std::string document_id;
     int doc_index;
     int section_index;
+    int dim = 300;
 
     std::span<const float> vectors;
     std::span<const int> parents;
     std::span<const int> tree_size;
 
-    NativeFragment(PyFragment&& py_fragment) {
+    NativeFragment(const PyFragment& py_fragment) {
         this->doc_index = py_fragment.doc_index;
         this->section_index = py_fragment.section_index;
 
-        std::swap(this->label, py_fragment.label);
-        std::swap(this->title, py_fragment.title);
-        std::swap(this->normalized_title, py_fragment.normalized_title);
-        std::swap(this->document_id, py_fragment.document_id);
+        this->label = py_fragment.label;
+        this->title = py_fragment.title;
+        this->normalized_title = py_fragment.normalized_title;
+        this->document_id = py_fragment.document_id;
 
-        this->vectors = std::span(static_cast<const float *>(py_fragment.vectors.request().ptr), py_fragment.vectors.size());
-        this->parents = std::span(static_cast<const int *>(py_fragment.parents.request().ptr), py_fragment.parents.size());
-        this->tree_size = std::span(static_cast<const int *>(py_fragment.tree_size.request().ptr), py_fragment.tree_size.size());
+        auto v_buf = py_fragment.vectors.request();
+        if (v_buf.ndim == 2) {
+            this->dim = static_cast<int>(v_buf.shape[1]);
+        } else {
+            this->dim = 300;
+        }
+        this->vectors = std::span(
+            static_cast<const float*>(v_buf.ptr),
+            py_fragment.vectors.size()
+        );
+
+        auto p_buf = py_fragment.parents.request();
+        this->parents = std::span(
+            static_cast<const int*>(p_buf.ptr),
+            py_fragment.parents.size()
+        );
+
+        auto s_buf = py_fragment.tree_size.request();
+        this->tree_size = std::span(
+            static_cast<const int*>(s_buf.ptr),
+            py_fragment.tree_size.size()
+        );
     }
 };

@@ -100,8 +100,8 @@ DocumentComparison compare_tree_list(const NativeFragment* left_tree, const Nati
         return DocumentComparison{0.0, 0.0, 0.0, 0, 0};
     }
 
-    auto left_meta = build_tree_metadata_cpp(left_tree, 300);
-    auto right_meta = build_tree_metadata_cpp(right_tree, 300);
+    auto left_meta = build_tree_metadata_cpp(left_tree);
+    auto right_meta = build_tree_metadata_cpp(right_tree);
     auto candidate_pairs = select_candidate_pairs_cpp(left_meta, right_meta, top_k);
 
     std::vector<std::vector<int>> row_candidates(N);
@@ -125,9 +125,9 @@ DocumentComparison compare_tree_list(const NativeFragment* left_tree, const Nati
     auto get_comparison = [&](int i, int j) -> TreeDistanceResult {
         int idx = i * M + j;
         if (cache[idx].dist < 0.0) {
-            auto v1 = get_tree_vectors(left_tree, i, 300);
-            auto v2 = get_tree_vectors(right_tree, j, 300);
-            double dist = compute_apted_prebuild(v1, left_nodes[i], v2, right_nodes[j], 300);
+            auto v1 = get_tree_vectors(left_tree, i);
+            auto v2 = get_tree_vectors(right_tree, j);
+            double dist = compute_apted_prebuild(v1, left_nodes[i], v2, right_nodes[j], left_tree->dim);
 
             int max_size = std::max(left_tree->tree_size[i], right_tree->tree_size[j]);
             double sim = max_size == 0 ? 1.0 : std::max(0.0, 1.0 - (dist / max_size));
@@ -186,7 +186,8 @@ node::Node<VectorLabel> build_tree_internal(std::span<const int> parents, int tr
             root_id = i;
             continue;
         }
-if (parent < 0 || parent >= size) throw std::runtime_error("parent index is out of bounds");        children_map[parent].push_back(i);
+        if (parent < 0 || parent >= size) throw std::runtime_error("parent index is out of bounds");
+        children_map[parent].push_back(i);
     }
 
     if (root_id == -1) throw std::runtime_error("No root found (-1)");
@@ -241,14 +242,23 @@ double compute_apted_distance_internal(std::span<const float> v1, std::span<cons
     return apted.ted(t1, t2);
 }
 
-std::vector<TreeMetaData> build_tree_metadata_cpp(const NativeFragment *fragment, int dim) {
+std::vector<TreeMetaData> build_tree_metadata_cpp(const NativeFragment *fragment) {
     int N = fragment->tree_size.size();
+    int dim = fragment->dim;
 
     std::vector<TreeMetaData> metadata(N);
 
     for (int i = 0; i < N; ++i) {
         auto p = get_tree_parents(fragment, i);
-        auto v = get_tree_vectors(fragment, i, dim);
+        auto v = get_tree_vectors(fragment, i);
+
+        if (p.empty() || v.empty()) {
+            metadata[i].size = 0;
+            metadata[i].root_norm = 0.0;
+            metadata[i].root_vector = {};
+            continue;
+        }
+
 
         int id_rood = 0;
 
@@ -260,8 +270,12 @@ std::vector<TreeMetaData> build_tree_metadata_cpp(const NativeFragment *fragment
         }
 
         metadata[i].size = p.size();
-        metadata[i].root_vector = v.subspan(id_rood * dim, dim);
-
+        size_t root_start = static_cast<size_t>(id_rood) * dim;
+        if (root_start + dim <= v.size()) {
+            metadata[i].root_vector = v.subspan(root_start, dim);
+        } else {
+            metadata[i].root_vector = v.subspan(0, std::min(static_cast<size_t>(dim), v.size()));
+        }
         double norm_sq = 0;
         for (float val : metadata[i].root_vector) {
             norm_sq += std::pow(val, 2);
@@ -365,11 +379,7 @@ std::string analyze_documents(
 
 
     for (auto &&pyFragment: pyFragments) {
-        native_fragments.push_back(
-            std::move(
-                NativeFragment{std::move(pyFragment)}
-            )
-        );
+        native_fragments.emplace_back(pyFragment);
     }
 
     py::gil_scoped_release release;
@@ -588,12 +598,20 @@ std::string analyze_documents(
     return response.dump();
 }
 
-std::span<const float> get_tree_vectors(const NativeFragment *fragment, int tree_idx, int dim) {
+std::span<const float> get_tree_vectors(const NativeFragment *fragment, int tree_idx) {
     size_t offset = 0;
     for (int i = 0; i < tree_idx; ++i) {
         offset += fragment->tree_size[i];
     }
-    return fragment->vectors.subspan(offset * dim, fragment->tree_size[tree_idx] * dim);
+    int dim = fragment->dim;
+    size_t start_idx = offset * dim;
+    size_t count = fragment->tree_size[tree_idx] * dim;
+
+    if (start_idx + count > fragment->vectors.size()) {
+        return {};
+    }
+
+    return fragment->vectors.subspan(start_idx, count);
 }
 
 std::span<const int> get_tree_parents(const NativeFragment *fragment, int tree_idx) {

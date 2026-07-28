@@ -19,6 +19,7 @@ double VectorCostModel::ren(int label_id_1, int label_id_2) const {
                                  : vecs2_ + right.node_id * dim_;
 
     double dot = 0.0;
+
     for (int i = 0; i < dim_; ++i) {
         dot += left_vec[i] * right_vec[i];
     }

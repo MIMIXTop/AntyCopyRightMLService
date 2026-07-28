@@ -15,6 +15,8 @@ double compute_apted_distance(
 ) {
     int dim = static_cast<int>(vec1.shape(1));
 
+    py::gil_scoped_release release;
+
     return compute_apted_distance_internal(
         std::span<const float>(vec1.data(), vec1.size()),
         std::span<const int>(parents1.data(), parents1.size()),

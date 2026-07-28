@@ -1,8 +1,6 @@
 from __future__ import annotations
 
 import json
-
-from app.TextAnalysis.vector_tree_distance import default_model_loaded, tree_to_arrays
 from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import asdict
@@ -10,15 +8,17 @@ from heapq import nlargest
 from itertools import combinations
 import os
 from statistics import fmean
+import time
+from functools import wraps
 
 import numpy as np
 from zss import Node
+from spacy.tokens import Doc
 
 try:
     from binds import tree_wrapper
 except ImportError:
     tree_wrapper = None
-
 
 from app.RequestModels.requests import DocumentRequest
 from app.TextAnalysis.analysis_dataclass import (
@@ -32,6 +32,7 @@ from app.TextAnalysis.analysis_dataclass import (
     TreeMetadata,
 )
 from app.TextAnalysis import vector_tree_distance
+from app.TextAnalysis.vector_tree_distance import default_model_loaded, tree_to_arrays
 
 DEFAULT_TOP_K_CANDIDATES = 3
 TITLE_ALIASES = {
@@ -40,12 +41,116 @@ TITLE_ALIASES = {
     "проектирование": "проектирование программы",
 }
 
+def doc_to_pyfragment_data(doc: Doc) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    all_vectors = []
+    all_parents = []
+    tree_sizes = []
 
+    for sent in doc.sents:
+        if not sent.text.strip():
+            continue
+
+        sent_tokens = []
+        sent_parents = []
+
+        def visit(token, parent_idx):
+            curr_ind = len(sent_tokens)
+            sent_tokens.append(token)
+            sent_parents.append(parent_idx)
+
+            for child in sorted(token.children, key=lambda c: c.i):
+                if child.pos_ != "PUNCT":
+                    visit(child, curr_ind)
+
+        visit(sent.root, -1)
+
+        if not sent_tokens:
+            continue
+
+        vecs = np.array([t.vector for t in sent_tokens], dtype=np.float32)
+        all_vectors.append(vecs)
+        all_parents.append(np.array(sent_parents, dtype=np.int32))
+        tree_sizes.append(len(sent_tokens))
+
+    if not all_vectors:
+        return (
+            np.empty((0, 300), dtype=np.float32),
+            np.empty((0,), dtype=np.int32),
+            np.empty((0,), dtype=np.int32)
+        )
+
+    stacked_vecs = np.vstack(all_vectors)
+
+    norms = np.linalg.norm(stacked_vecs, axis=1, keepdims=True)
+    np.divide(stacked_vecs, norms, out=stacked_vecs, where=norms > 0)
+
+    concat_parent = np.concatenate(all_parents)
+    sizes_array = np.array(tree_sizes, dtype=np.int32)
+
+    return stacked_vecs, concat_parent, sizes_array
 def normalize_title(title: str, strict_titles: bool = False) -> str:
     normalized = " ".join(title.strip().lower().split())
     if strict_titles:
         return normalized
     return TITLE_ALIASES.get(normalized, normalized)
+
+
+def build_pyfragment_fast(
+        documents: list[DocumentRequest],
+        strict_title: bool = False,
+        only_titles: set[str] | None = None,
+        document_limit: int | None = 7,
+        jobs: int = 0
+) -> list[tree_wrapper.PyFragment]:
+    raw_fragments: list[tuple[int, int, str, str, str, str]] = []
+    source_documents = documents[:document_limit] if document_limit is not None else documents
+
+    for doc_index, document in enumerate(source_documents, start=1):
+        for section_index, section in enumerate(document.text, start=1):
+            title = section.title.strip()
+            norm_title = normalize_title(title, strict_title)
+            if only_titles is not None and norm_title not in only_titles:
+                continue
+
+            raw_fragments.append(
+                (doc_index, section_index, document.id, title, norm_title, section.text)
+            )
+
+    if not raw_fragments:
+        return []
+
+    worker_count = hardware_worker_count(jobs)
+
+    docs = list(
+        default_model_loaded.pipe(
+            (fragment[5] for fragment in raw_fragments),
+            batch_size=32,
+            n_process=worker_count
+        )
+    )
+
+    py_fragments: list[tree_wrapper.PyFragment] = []
+
+    for raw_fragment, doc in zip(raw_fragments, docs):
+        doc_index, section_index, document_id, title, norm_title, text = raw_fragment
+
+        vecs, parents, sizes = doc_to_pyfragment_data(doc)
+
+        py_fragments.append(
+            tree_wrapper.PyFragment(
+                f"D{doc_index:02}S{section_index:02}",
+                title,
+                norm_title,
+                document_id,
+                doc_index,
+                section_index,
+                vecs,
+                parents,
+                sizes
+            )
+        )
+
+    return py_fragments
 
 
 def hardware_worker_count(jobs: int | None = None) -> int:
@@ -99,10 +204,10 @@ def describe_overall(summary: OverallSummary) -> str:
 
 
 def build_fragments(
-    documents: list[DocumentRequest],
-    strict_titles: bool = False,
-    only_titles: set[str] | None = None,
-    document_limit: int | None = 7,
+        documents: list[DocumentRequest],
+        strict_titles: bool = False,
+        only_titles: set[str] | None = None,
+        document_limit: int | None = 7,
 ) -> list[Fragment]:
     raw_fragments: list[tuple[int, int, str, str, str, str]] = []
 
@@ -211,9 +316,9 @@ def cheap_candidate_score(left_meta: TreeMetadata, right_meta: TreeMetadata) -> 
 
 
 def select_candidate_pairs(
-    left_meta: list[TreeMetadata],
-    right_meta: list[TreeMetadata],
-    top_k: int | None,
+        left_meta: list[TreeMetadata],
+        right_meta: list[TreeMetadata],
+        top_k: int | None,
 ) -> set[tuple[int, int]]:
     if not left_meta or not right_meta:
         return set()
@@ -328,8 +433,8 @@ def compare_fragment_pair(pair: tuple[Fragment, Fragment]) -> SectionPairCompari
 
 
 def compare_section_groups(
-    section_groups: dict[str, list[Fragment]],
-    max_workers: int,
+        section_groups: dict[str, list[Fragment]],
+        max_workers: int,
 ) -> dict[str, list[SectionPairComparison]]:
     results = []
 
@@ -360,9 +465,9 @@ def total_sentence_pairs(fragments: list[Fragment]) -> int:
 
 
 def build_section_summary(
-    title: str,
-    fragments: list[Fragment],
-    results: list[SectionPairComparison],
+        title: str,
+        fragments: list[Fragment],
+        results: list[SectionPairComparison],
 ) -> SectionSummary:
     if not results:
         raise ValueError(f"Section {title!r} does not contain comparable fragment pairs.")
@@ -397,7 +502,7 @@ def build_overall_summary(section_summaries: list[SectionSummary]) -> OverallSum
 
 
 def build_document_pair_summaries(
-    section_results: dict[str, list[SectionPairComparison]],
+        section_results: dict[str, list[SectionPairComparison]],
 ) -> list[DocumentPairSummary]:
     grouped: dict[tuple[int, int], list[SectionPairComparison]] = defaultdict(list)
 
@@ -510,11 +615,11 @@ def overall_summary_to_dict(summary: OverallSummary) -> dict[str, object]:
 
 
 def analyze_documents(
-    documents: list[DocumentRequest],
-    strict_titles: bool = False,
-    titles: list[str] | None = None,
-    document_limit: int | None = 7,
-    jobs: int = 0,
+        documents: list[DocumentRequest],
+        strict_titles: bool = False,
+        titles: list[str] | None = None,
+        document_limit: int | None = 7,
+        jobs: int = 0,
 ) -> dict[str, object]:
     selected_titles = None
     if titles:
@@ -616,33 +721,7 @@ def analyze_documents(
     )
     return response
 
-
-def fragment_to_pyfragment(frag: Fragment) -> tree_wrapper.PyFragment:
-    if not frag.vector_trees:
-        return tree_wrapper.PyFragment(
-            frag.label, frag.title, frag.normalized_title, frag.document_id,
-            frag.doc_index, frag.section_index,
-            np.empty((0, 300), dtype=np.float32),
-            np.empty((0,), dtype=np.int32),
-            np.empty((0,), dtype=np.int32)
-        )
-    vecs_list = []
-    parents_list = []
-    sizes_list = []
-
-    for tree in frag.vector_trees:
-        v, p = tree_to_arrays(tree)
-        vecs_list.append(v)
-        parents_list.append(p)
-        sizes_list.append(len(v))
-
-    return tree_wrapper.PyFragment(
-        frag.label, frag.title, frag.normalized_title, frag.document_id,
-        frag.doc_index, frag.section_index,
-        np.vstack(vecs_list),
-        np.concatenate(parents_list),
-        np.array(sizes_list, dtype=np.int32)
-    )
+import sys
 
 def analyze_documents_fast(
         documents: list[DocumentRequest],
@@ -655,14 +734,15 @@ def analyze_documents_fast(
     if titles:
         selected_titles = {normalize_title(title, strict_titles) for title in titles}
 
-    fragments = build_fragments(
+    py_fragments = build_pyfragment_fast(
         documents=documents,
-        strict_titles=strict_titles,
+        strict_title=strict_titles,
         only_titles=selected_titles,
         document_limit=document_limit,
+        jobs=jobs
     )
 
-    if not fragments:
+    if not py_fragments:
         return json.dumps({
             "documents": len(documents),
             "source_documents": len(documents[:document_limit]) if document_limit is not None else len(documents),
@@ -678,16 +758,23 @@ def analyze_documents_fast(
             "message": "Не найдено разделов для анализа.",
         }, ensure_ascii=False)
 
-    py_fragments = [fragment_to_pyfragment(f) for f in fragments]
-
     top_k = DEFAULT_TOP_K_CANDIDATES if DEFAULT_TOP_K_CANDIDATES is not None else -1
 
-    json_result_str = tree_wrapper.analyze_documents_opt(
-        py_fragments,
-        hardware_worker_count(jobs),
-        strict_titles,
-        list(selected_titles) if selected_titles else [],
-        top_k
-    )
+    json_result_str = str('')
+    try:
+
+        json_result_str = tree_wrapper.analyze_documents_opt(
+            py_fragments,
+            hardware_worker_count(jobs),
+            strict_titles,
+            list(selected_titles) if selected_titles else [],
+            top_k
+        )
+    except OSError as err:
+        print("OS error:", err)
+    except ValueError:
+        print("Could not convert data to an integer.")
+    except Exception as err:
+        print(f"Unexpected {err=}, {type(err)=}")
 
     return json_result_str

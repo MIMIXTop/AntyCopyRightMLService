@@ -45,9 +45,8 @@ async def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@app.post("/analysis")
+#@app.post("/analysis")
 async def analysis(request: AnalysisRequest | list[DocumentRequest]) -> dict[str, object]:
-    print("Start")
     parsed_request = parse_analysis_request(request)
     documents = parsed_request.documents
 
@@ -64,7 +63,7 @@ async def analysis(request: AnalysisRequest | list[DocumentRequest]) -> dict[str
     except RuntimeError as error:
         raise HTTPException(status_code=500, detail=str(error)) from error
 
-@app.post("/analyze/fast")
+@app.post("/analysis")
 async def analyze_documents_cpp_endpoint(request: AnalysisRequest):
     json_string = analyze_documents_fast(
         documents=request.documents,
