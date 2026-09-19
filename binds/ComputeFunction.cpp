@@ -60,12 +60,14 @@ SectionComparisonGroup compare_section_groups(SectionGroup groups, size_t worker
 
     std::vector<std::pair<const NativeFragment *, const NativeFragment *>> all_pairs;
 
-    for (auto&& [key, value] : groups) {
-        for (int i = 0; i < value.size(); i++) {
-            for (int j = i + 1; j < value.size(); j++) {
-                all_pairs.emplace_back(value[i], value[j]);
-            }
-        }
+    for (auto &value: groups | std::views::values) {
+        // for (int i = 0; i < value.size(); i++) {
+        //     for (int j = i + 1; j < value.size(); j++) {
+        //         all_pairs.emplace_back(value[i], value[j]);
+        //     }
+        // }
+
+        all_pairs.append_range(std::views::cartesian_product(value, value));
     }
 
     std::vector<std::future<SectionPairComparison>> futures;
