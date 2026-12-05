@@ -48,6 +48,8 @@ SectionGroup
 group_fragments_by_title(const std::span<NativeFragment> fragments) {
     SectionGroup grouped;
 
+    grouped.reserve(fragments.size());
+
     std::ranges::for_each(fragments, [&](auto &fragment) {
         grouped[fragment.normalized_title].push_back(&fragment);
     });
@@ -71,6 +73,7 @@ SectionComparisonGroup compare_section_groups(SectionGroup groups, size_t worker
     }
 
     std::vector<std::future<SectionPairComparison>> futures;
+    futures.reserve(all_pairs.size());
 
     for (const auto &[frag1, frag2] : all_pairs) {
         futures.push_back(std::async(std::launch::async | std::launch::deferred, [frag1, frag2, top_k] {

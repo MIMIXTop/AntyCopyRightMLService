@@ -16,3 +16,4 @@ build
 cmake-build-*
 
 profile_payload.py
+.env
