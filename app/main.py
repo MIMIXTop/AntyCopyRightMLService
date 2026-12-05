@@ -1,6 +1,11 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import sys
+from pathlib import Path
+
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import uvicorn
 from fastapi import FastAPI, HTTPException, Response
@@ -100,4 +105,4 @@ async def fragments_analysis(request: FragmentRequest, session: SessionDep):
     return colored_highlight(first.content, second.content)
 
 if __name__ == "__main__":
-    uvicorn.run("main:app" , reload=False)
+    uvicorn.run("app.main:app", reload=False)
